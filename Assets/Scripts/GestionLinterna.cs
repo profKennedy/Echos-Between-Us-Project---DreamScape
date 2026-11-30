@@ -21,14 +21,25 @@ public class GestionLinterna : MonoBehaviour, IObjetoLevantable, IObjetoEnMano, 
     [Tooltip("Asset DatosItem de la linterna: es lo que aparece en la mochila.")]
     [SerializeField] private DatosItem datosItem;
 
+    [Header("Linterna en el suelo")]
+    [SerializeField] private bool iniciarEncendidaEnSuelo = true;
+
+    [Header("Soltar por susto")]
+    [Tooltip("Fuerza del impulso al soltarla por un susto (antes 3).")]
+    [SerializeField] private float impulsoSusto = 2f;
+
+    [Header("Red de seguridad")]
+    [Tooltip("Si en el suelo cae más que esto por debajo de donde se soltó, vuelve a ese lugar (atravesó el piso).")]
+    [SerializeField] private float caidaMaximaRecuperable = 8f;
+
     private UbicacionLinterna _ubicacion = UbicacionLinterna.EnSuelo; // Nivel 1: arranca en el suelo
     private Transform _padreOriginal; // para restaurar al soltarla o guardarla
     private ManoDani _mano;
     private Rigidbody _rb;
     private Collider[] _colliders;
 
-    [Header("Linterna en el suelo")]
-    [SerializeField] private bool iniciarEncendidaEnSuelo = true;
+    private Vector3 _posicionSegura;
+    private bool _ignorandoJugador;
 
     public DatosItem Datos => datosItem;
     public bool EstaEnMano => _ubicacion == UbicacionLinterna.EnMano;
@@ -41,6 +52,7 @@ public class GestionLinterna : MonoBehaviour, IObjetoLevantable, IObjetoEnMano, 
         linterna = GetComponent<ControladorLinterna>();
         _rb = GetComponent<Rigidbody>();
         _colliders = GetComponentsInChildren<Collider>(true);
+        _posicionSegura = transform.position;
     }
 
     private void Start()
@@ -53,6 +65,40 @@ public class GestionLinterna : MonoBehaviour, IObjetoLevantable, IObjetoEnMano, 
             linterna.PermitirConsumoBateria(false);
             linterna.Encender(false);
         }
+    }
+
+    private void FixedUpdate()
+    {
+        // Solo vigilamos la linterna cuando está suelta en el mundo
+        if (_ubicacion != UbicacionLinterna.EnSuelo || _rb == null) return;
+
+        // 1) Autocorrección: en el suelo tiene que tener física y colliders activos.
+        //    Si no, no se puede recoger ni apoya en el piso (queda "perdida").
+        if (FisicaIncorrectaEnSuelo())
+        {
+            Debug.LogWarning("GestionLinterna: la linterna estaba en el suelo con colliders/física apagados. Se reactivaron.", this);
+            ActivarFisica(true);
+        }
+
+        // 2) Red de seguridad: si atravesó el piso, vuelve a donde se soltó
+        if (_rb.position.y < _posicionSegura.y - caidaMaximaRecuperable)
+        {
+            _rb.velocity = Vector3.zero;
+            _rb.angularVelocity = Vector3.zero;
+            _rb.position = _posicionSegura;
+            transform.position = _posicionSegura;
+            Debug.LogWarning("GestionLinterna: la linterna atravesó el piso y se devolvió a su lugar.", this);
+        }
+    }
+
+    private bool FisicaIncorrectaEnSuelo()
+    {
+        if (_rb.isKinematic || !_rb.detectCollisions) return true;
+
+        foreach (Collider c in _colliders)
+            if (c != null && !c.enabled) return true;
+
+        return false;
     }
 
     // Compatibilidad con scripts que ya la consultaban
@@ -111,6 +157,10 @@ public class GestionLinterna : MonoBehaviour, IObjetoLevantable, IObjetoEnMano, 
         linterna.transform.SetParent(transformMano);
         linterna.transform.localPosition = Vector3.zero;
         linterna.transform.localRotation = Quaternion.identity;
+
+        // La linterna nunca choca con el cuerpo de Dani: así, al soltarla por un susto,
+        // no queda metida dentro de su collider (eso la lanzaba o la hundía en el piso).
+        IgnorarColisionesConJugador(jugador);
 
         // En la mano NO debe ser detectable como "objeto cercano" ni tener física
         ActivarFisica(false);
@@ -176,6 +226,7 @@ public class GestionLinterna : MonoBehaviour, IObjetoLevantable, IObjetoEnMano, 
         linterna.transform.rotation = Quaternion.identity;
         linterna.gameObject.SetActive(true);
 
+        _posicionSegura = posicion;
         ActivarFisica(true);
         _ubicacion = UbicacionLinterna.EnSuelo;
     }
@@ -189,11 +240,16 @@ public class GestionLinterna : MonoBehaviour, IObjetoLevantable, IObjetoEnMano, 
         if (_ubicacion != UbicacionLinterna.EnMano) return;
 
         linterna.transform.SetParent(_padreOriginal);
+
+        // Desde acá, "su lugar" es donde se soltó: si atraviesa el piso, vuelve acá
+        _posicionSegura = linterna.transform.position;
+
+        // Se cambia primero el estado: la autocorrección de FixedUpdate no debe ver "EnMano" con física
+        _ubicacion = UbicacionLinterna.EnSuelo;
         ActivarFisica(true);
 
         if (linterna.EstaEncendida()) linterna.Apagar();
 
-        _ubicacion = UbicacionLinterna.EnSuelo;
         if (_mano != null) _mano.Liberar(this);
 
         Debug.Log("Linterna soltada.");
@@ -213,7 +269,7 @@ public class GestionLinterna : MonoBehaviour, IObjetoLevantable, IObjetoEnMano, 
                 Random.Range(-1f, 1f),
                 Random.Range(0.5f, 1f),
                 Random.Range(-1f, 1f)
-            ).normalized * 3f;
+            ).normalized * impulsoSusto;
             _rb.AddForce(impulso, ForceMode.Impulse);
         }
 
@@ -234,10 +290,42 @@ public class GestionLinterna : MonoBehaviour, IObjetoLevantable, IObjetoEnMano, 
         {
             _rb.isKinematic = !activa;
             _rb.detectCollisions = activa;
-            if (activa) _rb.velocity = Vector3.zero;
+
+            if (activa)
+            {
+                // Es chiquita y fina: con detección Discrete puede atravesar el piso al caer
+                _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                _rb.velocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+            }
+            else
+            {
+                _rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
+            }
         }
 
         foreach (Collider c in _colliders)
-            c.enabled = activa;
+        {
+            if (c != null) c.enabled = activa;
+        }
+    }
+
+    // Ignora (una sola vez) la colisión entre los colliders de la linterna y los de Dani
+    private void IgnorarColisionesConJugador(ControladorPersonaje jugador)
+    {
+        if (_ignorandoJugador || jugador == null) return;
+
+        Collider[] delJugador = jugador.GetComponentsInChildren<Collider>(true);
+        foreach (Collider mio in _colliders)
+        {
+            if (mio == null) continue;
+            foreach (Collider suyo in delJugador)
+            {
+                if (suyo == null || suyo == mio) continue;
+                Physics.IgnoreCollision(mio, suyo, true);
+            }
+        }
+
+        _ignorandoJugador = true;
     }
 }
