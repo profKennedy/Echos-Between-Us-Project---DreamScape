@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
-  m_IndirectSpecularColor: {r: 0.008966949, g: 0.013066531, b: 0.02046093, a: 1}
+  m_IndirectSpecularColor: {r: 0.008931549, g: 0.013009884, b: 0.020379465, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -54453,7 +54453,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &726296115
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -58432,12 +58432,12 @@ PrefabInstance:
     - target: {fileID: 7674128799307224923, guid: 86d3c59ab8ca08544a17bc75bd585480,
         type: 3}
       propertyPath: m_LocalRotation.w
-      value: -0.13821658
+      value: -0.1382166
       objectReference: {fileID: 0}
     - target: {fileID: 7674128799307224923, guid: 86d3c59ab8ca08544a17bc75bd585480,
         type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.015953142
+      value: -0.015953144
       objectReference: {fileID: 0}
     - target: {fileID: 7674128799307224923, guid: 86d3c59ab8ca08544a17bc75bd585480,
         type: 3}
@@ -58447,7 +58447,7 @@ PrefabInstance:
     - target: {fileID: 7674128799307224923, guid: 86d3c59ab8ca08544a17bc75bd585480,
         type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.11354487
+      value: -0.113544874
       objectReference: {fileID: 0}
     - target: {fileID: 9019295245366209096, guid: 86d3c59ab8ca08544a17bc75bd585480,
         type: 3}
@@ -61234,7 +61234,7 @@ Transform:
   m_GameObject: {fileID: 872988283}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 78.8, y: 6.27, z: 138.55}
+  m_LocalPosition: {x: 78.8, y: 3.13, z: 134.81}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -62070,7 +62070,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   ignorarColisionConJugadorAlMoverse: 1
-  cartelUI: {fileID: 285322861}
+  cartelUI: {fileID: 1418765654}
 --- !u!65 &903528606
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -67904,7 +67904,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   ignorarColisionConJugadorAlMoverse: 1
-  cartelUI: {fileID: 285322861}
+  cartelUI: {fileID: 1418765654}
 --- !u!65 &1024263033
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -216264,7 +216264,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1739504595
 Transform:
   m_ObjectHideFlags: 0
@@ -225816,7 +225816,7 @@ Mesh:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: pb_Mesh36644
+  m_Name: pb_Mesh36686
   serializedVersion: 11
   m_SubMeshes:
   - serializedVersion: 2
@@ -248657,7 +248657,7 @@ PrefabInstance:
         type: 3}
       propertyPath: cartelUI
       value: 
-      objectReference: {fileID: 285322861}
+      objectReference: {fileID: 1418765654}
     - target: {fileID: 7985741733389762413, guid: 23dda0b05420bff4dbb17ef82b429bf8,
         type: 3}
       propertyPath: alRecoger.m_PersistentCalls.m_Calls.Array.data[0].m_Target
@@ -254501,7 +254501,7 @@ PrefabInstance:
         type: 3}
       propertyPath: cartelUI
       value: 
-      objectReference: {fileID: 285322861}
+      objectReference: {fileID: 1418765654}
     - target: {fileID: 6048582951016068902, guid: b6cd017efcafff146b6005acc06cdd48,
         type: 3}
       propertyPath: m_Name
@@ -255013,7 +255013,7 @@ PrefabInstance:
         type: 3}
       propertyPath: cartelUI
       value: 
-      objectReference: {fileID: 285322861}
+      objectReference: {fileID: 1418765654}
     - target: {fileID: 4688304027270666695, guid: 024a1021b945911478342483db35ba04,
         type: 3}
       propertyPath: m_LocalScale.x
