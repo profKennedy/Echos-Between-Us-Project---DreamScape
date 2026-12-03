@@ -1,28 +1,26 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(-50)]
 public class DetectorLuzAgresor : MonoBehaviour
 {
     [SerializeField] private Agresor agresor;
     [SerializeField] private ControladorLinterna linterna;
     [SerializeField] private LayerMask capasAIgnorar;
 
-    [Tooltip("Cada cuántos segundos verifica si la luz lo está iluminando")]
-    [SerializeField] private float intervaloChequeo = 0.2f;
+    //[Tooltip("Cada cuántos segundos verifica si la luz lo está iluminando")]
+    //[SerializeField] private float intervaloChequeo = 0.2f;
 
-    private float timerChequeo = 0f;
+    //private float timerChequeo = 0f;
 
     private void Update()
     {
-        if (linterna == null || agresor == null) return;
+        if (linterna == null || agresor == null)
+            return;
 
-        if (!linterna.EstaEncendida()) return;
+        if (!linterna.EstaEncendida())
+            return;
 
-        timerChequeo += Time.deltaTime;
-        if (timerChequeo >= intervaloChequeo)
-        {
-            timerChequeo = 0f;
-            VerificarSiLuzIluminaAgresor();
-        }
+        VerificarSiLuzIluminaAgresor();
     }
 
     private void VerificarSiLuzIluminaAgresor()

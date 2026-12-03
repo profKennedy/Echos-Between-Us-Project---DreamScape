@@ -97,36 +97,68 @@ public class Agresor : MonoBehaviour, IAgresor
     // -------------------------------------------------------
     private void ActualizarComportamiento()
     {
-        // Si está repelido, cuenta el timer y bloquea la detección visual
         if (repelido)
         {
             timerRepelido += Time.deltaTime;
+
             if (timerRepelido >= duracionRepelido)
             {
                 repelido = false;
                 timerRepelido = 0f;
+
+                if (agente.isOnNavMesh)
+                {
+                    agente.isStopped = false;
+                    agente.stoppingDistance = 0f;
+                    agente.speed = velocidadPatrulla;
+
+                    CambiarEstadoAgresor(
+                        EstadoAgresor.PATRULLANDO
+                    );
+
+                    if (waypoints.Length > 0)
+                    {
+                        agente.SetDestination(
+                            waypoints[waypointActual].position
+                        );
+                    }
+                }
             }
+
+            // Mientras esté repelido no puede
+            // perseguir, patrullar ni atacar.
+            return;
         }
 
         switch (estadoActual)
         {
             case EstadoAgresor.PATRULLANDO:
                 Patrullar();
-                if (!repelido) VerificarVisionJugador(); // <- no detecta mientras huye
+                VerificarVisionJugador();
                 break;
 
             case EstadoAgresor.ALERTA:
                 timerAlerta += Time.deltaTime;
                 MoverHacia(ultimaPosicionSospechosa);
-                if (!repelido) VerificarVisionJugador();
+                VerificarVisionJugador();
+
                 if (timerAlerta >= tiempoMaximoAlerta)
-                    CambiarEstadoAgresor(EstadoAgresor.PATRULLANDO);
+                {
+                    CambiarEstadoAgresor(
+                        EstadoAgresor.PATRULLANDO
+                    );
+                }
                 break;
 
             case EstadoAgresor.PERSIGUIENDO:
                 Perseguir();
+
                 if (!JugadorEnRango())
-                    CambiarEstadoAgresor(EstadoAgresor.ALERTA);
+                {
+                    CambiarEstadoAgresor(
+                        EstadoAgresor.ALERTA
+                    );
+                }
                 break;
         }
     }
@@ -298,10 +330,26 @@ public class Agresor : MonoBehaviour, IAgresor
 
     public bool DetectarLuz(float intensidad, Vector3 posicionLuz)
     {
-        
+        if (agente == null || !agente.isOnNavMesh)
+            return false;
+
+        if (!repelido)
+        {
+            // Cancelar cualquier espera de patrullaje.
+            StopAllCoroutines();
+            esperandoEnWaypoint = false;
+
+            // Detener inmediatamente al fantasma.
+            agente.isStopped = true;
+            agente.ResetPath();
+            agente.velocity = Vector3.zero;
+
+            Debug.Log("Fantasma detenido por la linterna.");
+        }
+
         repelido = true;
         timerRepelido = 0f;
-        CambiarEstadoAgresor(EstadoAgresor.PATRULLANDO);
+
         return true;
     }
 
