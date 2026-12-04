@@ -1,4 +1,3 @@
-
 using System.Collections;
 using UnityEngine;
 using TMPro;
@@ -14,41 +13,72 @@ public class EventoRecuerdoGimnasio : MonoBehaviour
     [TextArea(2, 4)]
     [SerializeField]
     private string frase =
-        "Ya estamos completos. No hay lugar para vos.";
+        "Estamos completos. No queremos que estes con nosotros.";
 
-    [Header("Cámaras Cinemachine")]
+    [Header("Voz de los ninos")]
+    [SerializeField] private AudioSource audioRecuerdo;
+    [SerializeField] private AudioClip vozNinos;
+
+    [Header("Camaras Cinemachine")]
     [SerializeField] private CinemachineVirtualCameraBase camaraDani;
     [SerializeField] private CinemachineVirtualCameraBase camaraRecuerdo;
-    [SerializeField] private CinemachineVirtualCameraBase camaraNiebla;
+    [SerializeField] private CinemachineVirtualCameraBase camaraBoss;
+    [SerializeField] private CinemachineVirtualCameraBase camaraLuces;
 
     [Header("Movimiento")]
     [SerializeField] private MovimientoPersonaje movimientoDani;
 
-    [Header("Diálogo final de Dani")]
+    [SerializeField] private GestorEntradas gestorEntradas;
+
+    [Header("Inventario")]
+    [SerializeField] private InterfazMochila interfazMochila;
+
+    [Header("Dialogo final de Dani")]
     [SerializeField] private DialogoInicial sistemaDialogo;
 
     [SerializeField, TextArea]
-    private string fraseDani = "¿Por qué...?";
+    private string fraseDani = "Otra vez...";
 
     [SerializeField] private float duracionDialogoDani = 3f;
+    [SerializeField] private AudioClip vozDaniRecuerdo;
 
-    [Header("Panel del puzzle")]
-    [SerializeField] private TableroPuzzleGimnasio tableroPuzzle;
+    [Header("Presentacion del Boss")]
+    [SerializeField] private GameObject gatoNegro;
+    [SerializeField] private GameObject luzBoss;
+
+    [SerializeField] private ApagadoProgresivoLuces sistemaLuces;
+
+    [SerializeField] private float tiempoObservandoBoss = 2f;
+
+    [Header("Reaccion de Dani al Boss")]
+    [SerializeField, TextArea]
+    private string fraseBoss = "¿Que... que es eso?";
+
+    [SerializeField] private float duracionDialogoBoss = 3f;
+    [SerializeField] private AudioClip vozDaniBoss;
+
+    [Header("Musica")]
+    [SerializeField] private GestorMusica gestorMusica;
 
     [Header("Duraciones")]
     [SerializeField] private float esperaInicial = 1f;
     [SerializeField] private float duracionRecuerdo = 6f;
-    [SerializeField] private float duracionVistaNiebla = 3f;
     [SerializeField] private float esperaRegreso = 1f;
 
     [Header("Desbloqueo")]
     [SerializeField] private GameObject barreraNiebla;
+    [SerializeField] private GameObject esferaGuiaEscape;
+
+    [Header("Persecucion del gimnasio")]
+    [SerializeField]
+    private PersecucionNieblaGimnasio persecucionGimnasio;
 
     private bool recuerdoActivado = false;
 
     private int prioridadOriginalDani;
     private int prioridadOriginalRecuerdo;
-    private int prioridadOriginalNiebla;
+    private int prioridadOriginalBoss;
+    private int prioridadOriginalLuces;
 
     private void Start()
     {
@@ -58,9 +88,21 @@ public class EventoRecuerdoGimnasio : MonoBehaviour
         if (panelDialogo != null)
             panelDialogo.SetActive(false);
 
+        if (camaraLuces != null)
+            prioridadOriginalLuces = camaraLuces.Priority;
+
+        if (gatoNegro != null)
+            gatoNegro.SetActive(false);
+
+        if (luzBoss != null)
+            luzBoss.SetActive(false);
+
+        if (esferaGuiaEscape != null)
+            esferaGuiaEscape.SetActive(false);
+
         prioridadOriginalDani = camaraDani.Priority;
         prioridadOriginalRecuerdo = camaraRecuerdo.Priority;
-        prioridadOriginalNiebla = camaraNiebla.Priority;
+        prioridadOriginalBoss = camaraBoss.Priority;
     }
 
     public void ActivarRecuerdo()
@@ -69,29 +111,34 @@ public class EventoRecuerdoGimnasio : MonoBehaviour
             return;
 
         recuerdoActivado = true;
+
         StartCoroutine(SecuenciaRecuerdo());
     }
 
     private IEnumerator SecuenciaRecuerdo()
     {
-        Debug.Log("Comienza el recuerdo del gimnasio.");
+        // 1. Bloquear los controles de Dani.
+        if (interfazMochila != null)
+            interfazMochila.Bloquear(true);
 
-        // 1. Cerrar el panel del puzzle.
-        if (tableroPuzzle != null)
-            tableroPuzzle.CerrarPanel();
+        if (gestorEntradas != null)
+            gestorEntradas.enabled = false;
 
-        // 2. Bloquear el movimiento de Dani.
         if (movimientoDani != null)
             movimientoDani.Bloquear(true);
 
+        // 2. Disminuir la musica de exploracion.
+        if (gestorMusica != null)
+            gestorMusica.SilenciarMusica();
+
         yield return new WaitForSeconds(esperaInicial);
 
-        // 3. Enfocar las siluetas.
-        camaraRecuerdo.Priority = 20;
+        // 3. Enfocar el recuerdo.
+        camaraRecuerdo.Priority = 30;
 
         yield return new WaitForSeconds(1f);
 
-        // 4. Mostrar el recuerdo.
+        // 4. Mostrar a los ninos.
         if (grupoSiluetas != null)
             grupoSiluetas.SetActive(true);
 
@@ -101,56 +148,156 @@ public class EventoRecuerdoGimnasio : MonoBehaviour
         if (panelDialogo != null)
             panelDialogo.SetActive(true);
 
-        yield return new WaitForSeconds(duracionRecuerdo);
+        float tiempoRecuerdo = duracionRecuerdo;
 
-        // 5. Ocultar las siluetas y el diálogo.
+        if (audioRecuerdo != null && vozNinos != null)
+        {
+            audioRecuerdo.PlayOneShot(vozNinos);
+
+            tiempoRecuerdo = Mathf.Max(
+                duracionRecuerdo,
+                vozNinos.length
+            );
+        }
+
+        yield return new WaitForSeconds(tiempoRecuerdo);
+
+        // 5. Ocultar el recuerdo.
         if (grupoSiluetas != null)
             grupoSiluetas.SetActive(false);
 
         if (panelDialogo != null)
             panelDialogo.SetActive(false);
 
-        // 6. Enfocar la barrera de niebla.
-        camaraNiebla.Priority = 30;
-
-        yield return new WaitForSeconds(duracionVistaNiebla);
-
-        // 7. Desbloquear el vestuario.
-        if (barreraNiebla != null)
-            barreraNiebla.SetActive(false);
-
-        yield return new WaitForSeconds(1f);
-
-        // 8. Regresar a la cámara de Dani.
+        // 6. Regresar a Dani.
         camaraDani.Priority = 40;
 
-        // Esperar a que termine la transición de cámara.
         yield return new WaitForSeconds(esperaRegreso);
 
-        // 9. Restaurar las prioridades originales.
-        camaraDani.Priority = prioridadOriginalDani;
         camaraRecuerdo.Priority = prioridadOriginalRecuerdo;
-        camaraNiebla.Priority = prioridadOriginalNiebla;
 
-        // 10. Pequeña pausa dramática.
+        // 7. Dani dice "Otra vez...".
+        yield return MostrarDialogoDani(
+            fraseDani,
+            duracionDialogoDani,
+            vozDaniRecuerdo
+        );
+
         yield return new WaitForSeconds(0.5f);
 
-        // 11. Dani reacciona al recuerdo.
-        if (sistemaDialogo != null)
+        // 8. Enfocar las luces del gimnasio.
+        if (camaraLuces != null)
         {
-            sistemaDialogo.MostrarDialogo(
-                fraseDani,
-                duracionDialogoDani
+            camaraLuces.Priority = 45;
+
+            // Esperar la transicion de la camara.
+            yield return new WaitForSeconds(1.5f);
+        }
+
+        // Apagar las luces progresivamente.
+        if (sistemaLuces != null)
+        {
+            yield return StartCoroutine(
+                sistemaLuces.ApagarLuces()
             );
         }
 
-        // Mantener a Dani inmóvil mientras habla.
-        yield return new WaitForSeconds(duracionDialogoDani);
+        // Mantener un instante de oscuridad.
+        yield return new WaitForSeconds(0.7f);
 
-        // 12. Devolver el control a Dani.
+        // 9. Comenzar la musica de suspenso.
+        if (gestorMusica != null)
+            gestorMusica.ReproducirSuspenso();
+
+        // 10. Mostrar al gato.
+        if (gatoNegro != null)
+            gatoNegro.SetActive(true);
+
+        if (luzBoss != null)
+            luzBoss.SetActive(true);
+
+        // 11. Enfocar al gato.
+        camaraBoss.Priority = 50;
+
+        // Restaurar la prioridad de la camara de luces.
+        if (camaraLuces != null)
+            camaraLuces.Priority = prioridadOriginalLuces;
+
+        yield return new WaitForSeconds(
+            tiempoObservandoBoss
+        );
+
+        // 12. Dani reacciona con miedo.
+        yield return MostrarDialogoDani(
+            fraseBoss,
+            duracionDialogoBoss,
+            vozDaniBoss
+        );
+
+        yield return new WaitForSeconds(0.5f);
+
+        // 13. Desaparece el gato.
+        if (gatoNegro != null)
+            gatoNegro.SetActive(false);
+
+        if (luzBoss != null)
+            luzBoss.SetActive(false);
+
+        yield return new WaitForSeconds(0.5f);
+
+        // 14. Desbloquear el vestuario.
+        if (barreraNiebla != null)
+            barreraNiebla.SetActive(false);
+
+        // 15. Reaparece la esfera guia.
+        if (esferaGuiaEscape != null)
+            esferaGuiaEscape.SetActive(true);
+
+        // 16. Regresar a la camara de Dani.
+        camaraBoss.Priority = prioridadOriginalBoss;
+
+        yield return new WaitForSeconds(esperaRegreso);
+
+        camaraDani.Priority = prioridadOriginalDani;
+
+        // 17. Devolver los controles.
         if (movimientoDani != null)
             movimientoDani.Bloquear(false);
 
-        Debug.Log("Recuerdo finalizado. Vestuario desbloqueado.");
+        if (gestorEntradas != null)
+            gestorEntradas.enabled = true;
+
+
+        // Iniciar el escape del gimnasio.
+        if (persecucionGimnasio != null)
+        {
+            persecucionGimnasio.IniciarPersecucion();
+        }
+
+        Debug.Log("Presentacion del boss finalizada.");
+    }
+
+    private IEnumerator MostrarDialogoDani(
+        string mensaje,
+        float duracion,
+        AudioClip voz)
+    {
+        float tiempo = duracion;
+
+        if (sistemaDialogo != null)
+        {
+            sistemaDialogo.MostrarDialogo(
+                mensaje,
+                duracion,
+                voz
+            );
+
+            tiempo = sistemaDialogo.ObtenerDuracion(
+                duracion,
+                voz
+            );
+        }
+
+        yield return new WaitForSeconds(tiempo);
     }
 }
