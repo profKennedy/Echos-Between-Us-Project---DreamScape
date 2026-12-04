@@ -82140,11 +82140,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   interaccionDani: {fileID: 8351023530875644344}
   movimientoDani: {fileID: 8878047988602372819}
+  interfazMochila: {fileID: 1362970811}
+  sistemaDialogo: {fileID: 10969569}
+  fraseReaccion: "\xBFEsa... soy yo?"
+  duracionReaccion: 3
+  vozReaccionDani: {fileID: 0}
+  pausaEntreDialogos: 0.7
   siluetaDani: {fileID: 1798210084}
   panelDialogo: {fileID: 1364217094}
   textoDialogo: {fileID: 139009604}
   frase: No quiero que me vean llorar...
-  colorDialogoRecuerdo: {r: 0.764151, g: 0.5380872, b: 0.3063813, a: 1}
+  colorDialogoRecuerdo: {r: 0.78431374, g: 0.6509804, b: 0.3647059, a: 1}
   audioRecuerdo: {fileID: 0}
   vozDani: {fileID: 0}
   muroNiebla: {fileID: 1069834893}
@@ -228599,8 +228605,8 @@ Transform:
   m_GameObject: {fileID: 1798210084}
   serializedVersion: 2
   m_LocalRotation: {x: -0.47440138, y: 0.5711645, z: 0.51894635, w: 0.42356715}
-  m_LocalPosition: {x: -24.138035, y: -0.3, z: 13.380487}
-  m_LocalScale: {x: 0.6085795, y: 0.57146084, z: 0.5726905}
+  m_LocalPosition: {x: -23.947, y: -0.337, z: 13.247}
+  m_LocalScale: {x: 0.8345451, y: 0.78364426, z: 0.7853305}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1987163595}

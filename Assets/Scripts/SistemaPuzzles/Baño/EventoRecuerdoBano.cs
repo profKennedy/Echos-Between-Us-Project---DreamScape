@@ -12,6 +12,20 @@ public class EventoRecuerdoBano : MonoBehaviour
     [Header("Jugador")]
     [SerializeField] private MovimientoPersonaje movimientoDani;
 
+    [Header("Inventario")]
+    [SerializeField] private InterfazMochila interfazMochila;
+
+    [Header("Reaccion de Dani")]
+    [SerializeField] private DialogoInicial sistemaDialogo;
+
+    [SerializeField, TextArea]
+    private string fraseReaccion = "¿Esa... soy yo?";
+
+    [SerializeField] private float duracionReaccion = 3f;
+    [SerializeField] private AudioClip vozReaccionDani;
+
+    [SerializeField] private float pausaEntreDialogos = 0.7f;
+
     [Header("Recuerdo")]
     [SerializeField] private GameObject siluetaDani;
     [SerializeField] private GameObject panelDialogo;
@@ -102,6 +116,10 @@ public class EventoRecuerdoBano : MonoBehaviour
         // 1. BLOQUEAR A DANI DURANTE LA CINEMÁTICA
         // -------------------------------------------------
 
+        // Bloquear la mochila durante el recuerdo.
+        if (interfazMochila != null)
+            interfazMochila.Bloquear(true);
+
         if (interaccionDani != null)
         {
             interaccionDani.EstablecerBloqueoCinematica(true);
@@ -144,12 +162,51 @@ public class EventoRecuerdoBano : MonoBehaviour
         if (panelDialogo != null)
             panelDialogo.SetActive(true);
 
+        // Reproducir la voz del espectro.
+        float tiempoRecuerdo = duracionRecuerdo;
+
         if (audioRecuerdo != null && vozDani != null)
+        {
             audioRecuerdo.PlayOneShot(vozDani);
 
-        Debug.Log("Mostrando recuerdo de Dani.");
+            tiempoRecuerdo = Mathf.Max(
+                duracionRecuerdo,
+                vozDani.length
+            );
+        }
 
-        yield return new WaitForSeconds(duracionRecuerdo);
+        yield return new WaitForSeconds(tiempoRecuerdo);
+
+        // Ocultar el dialogo del espectro.
+        if (panelDialogo != null)
+            panelDialogo.SetActive(false);
+
+        // Restaurar el color original del texto.
+        if (textoDialogo != null)
+            textoDialogo.color = colorOriginalTexto;
+
+        // Pequena pausa antes de la reaccion.
+        yield return new WaitForSeconds(pausaEntreDialogos);
+
+        // Dani reconoce su propio recuerdo.
+        if (sistemaDialogo != null)
+        {
+            sistemaDialogo.MostrarDialogo(
+                fraseReaccion,
+                duracionReaccion,
+                vozReaccionDani
+            );
+
+            float tiempoReaccion =
+                sistemaDialogo.ObtenerDuracion(
+                    duracionReaccion,
+                    vozReaccionDani
+                );
+
+            yield return new WaitForSeconds(tiempoReaccion);
+        }
+
+        yield return new WaitForSeconds(0.5f);
 
         // -------------------------------------------------
         // 3. OCULTAR EL RECUERDO
@@ -246,9 +303,7 @@ public class EventoRecuerdoBano : MonoBehaviour
         if (camaraMuroNiebla != null)
             camaraMuroNiebla.Priority = prioridadOriginalMuro;
 
-        // -------------------------------------------------
         // 7. DEVOLVER EL CONTROL A DANI
-        // -------------------------------------------------
 
         if (interaccionDani != null)
         {
@@ -259,9 +314,10 @@ public class EventoRecuerdoBano : MonoBehaviour
             movimientoDani.Bloquear(false);
         }
 
-        Debug.Log(
-            "Recuerdo del baño completado. " +
-            "Dani recupera el movimiento."
-        );
+        // Habilitar nuevamente la mochila.
+        if (interfazMochila != null)
+            interfazMochila.Bloquear(false);
+
+        Debug.Log("Recuerdo del baño completado.");
     }
 }
