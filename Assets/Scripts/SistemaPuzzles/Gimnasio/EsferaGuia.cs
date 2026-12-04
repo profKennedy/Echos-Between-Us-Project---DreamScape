@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Events;
 using System;
 
 public class EsferaGuia : MonoBehaviour
@@ -18,6 +19,9 @@ public class EsferaGuia : MonoBehaviour
     [Header("Desaparicion")]
     [SerializeField] private float distanciaDesaparicion = 0.15f;
 
+    [Header("Evento al llegar al destino")]
+    [SerializeField] private UnityEvent alLlegarDestino;
+
     public event Action OnEsferaActivada;
 
     private Vector3 posicionBase;
@@ -34,7 +38,7 @@ public class EsferaGuia : MonoBehaviour
         if (terminado)
             return;
 
-        // 1. Detectar si Dani se acerca.
+        // Detectar si Dani se acerca.
         if (!guiando && jugador != null && puntoDestino != null)
         {
             float distanciaJugador = Vector3.Distance(
@@ -46,14 +50,13 @@ public class EsferaGuia : MonoBehaviour
             {
                 guiando = true;
 
-                // Avisamos que la esfera comenzó a moverse.
                 OnEsferaActivada?.Invoke();
 
                 Debug.Log("La esfera comienza a guiar a Dani.");
             }
         }
 
-        // 2. Moverse hacia el gimnasio.
+        // Moverse hacia el gimnasio.
         if (guiando && puntoDestino != null)
         {
             posicionBase = Vector3.MoveTowards(
@@ -62,17 +65,22 @@ public class EsferaGuia : MonoBehaviour
                 velocidadMovimiento * Time.deltaTime
             );
 
-            // 3. Desaparecer al llegar al destino.
-            if (Vector3.Distance(posicionBase, puntoDestino.position)
-                <= distanciaDesaparicion)
+            // Llegada al destino.
+            if (Vector3.Distance(
+                posicionBase,
+                puntoDestino.position) <= distanciaDesaparicion)
             {
                 terminado = true;
+
+                // Activar la Polaroid u otros eventos.
+                alLlegarDestino?.Invoke();
+
                 gameObject.SetActive(false);
                 return;
             }
         }
 
-        // 4. Mantener la flotacion durante todo el recorrido.
+        // Mantener la flotacion.
         float desplazamientoVertical =
             Mathf.Sin(Time.time * velocidadFlotacion) * amplitud;
 

@@ -1,4 +1,3 @@
-
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,7 +5,7 @@ using TMPro;
 
 public class DialogoInicial : MonoBehaviour
 {
-    [Header("Interfaz del diálogo")]
+    [Header("Interfaz del dialogo")]
     [SerializeField] private GameObject panelDialogo;
     [SerializeField] private TMP_Text textoDialogo;
 
@@ -14,20 +13,23 @@ public class DialogoInicial : MonoBehaviour
     [SerializeField] private Image imagenFadeInicio;
     [SerializeField] private float duracionFade = 2f;
 
-    [Header("Configuración del diálogo inicial")]
-    [SerializeField]
+    [Header("Configuracion del dialogo inicial")]
+    [SerializeField, TextArea]
     private string mensaje =
         "Donde estoy... ¿Mi escuela?";
 
     [SerializeField] private MovimientoPersonaje movimientoDany;
     [SerializeField] private float duracion = 4f;
 
+    [Header("Voz de Dani")]
+    [SerializeField] private AudioSource audioVoz;
+    [SerializeField] private AudioClip vozDialogoInicial;
+
     [Header("Tutorial de controles")]
     [SerializeField] private TutorialControles tutorialControles;
 
     [Header("Espera antes del tutorial")]
     [SerializeField] private float esperaTutorial = 3f;
-
 
     private Coroutine rutinaDialogo;
     private bool secuenciaInicialActiva;
@@ -73,56 +75,102 @@ public class DialogoInicial : MonoBehaviour
         imagenFadeInicio.color = color;
         imagenFadeInicio.gameObject.SetActive(false);
 
-        // Mostrar diálogo inicial.
+        // Mostrar dialogo inicial.
         textoDialogo.text = mensaje;
         panelDialogo.SetActive(true);
 
-        yield return new WaitForSeconds(duracion);
+        // Reproducir la voz de Dani.
+        ReproducirVoz(vozDialogoInicial);
 
-        // Ocultar el diálogo inicial.
+        float tiempoDialogo = ObtenerDuracion(
+            duracion,
+            vozDialogoInicial
+        );
+
+        yield return new WaitForSeconds(tiempoDialogo);
+
         panelDialogo.SetActive(false);
 
         // Devolver el control a Dani.
         movimientoDany.Bloquear(false);
         secuenciaInicialActiva = false;
 
-        // Esperar 3 segundos antes de mostrar el tutorial.
         yield return new WaitForSeconds(esperaTutorial);
 
-        // Mostrar el tutorial correspondiente a la plataforma.
         if (tutorialControles != null)
         {
             tutorialControles.MostrarTutorial();
         }
     }
 
-    // Permite mostrar nuevos diálogos
-    // reutilizando el mismo panel.
-    public void MostrarDialogo(string nuevoMensaje, float tiempo)
+    // Compatible con los dialogos anteriores.
+    public void MostrarDialogo(
+        string nuevoMensaje,
+        float tiempo)
     {
-        // No interrumpir la presentación inicial.
+        MostrarDialogo(nuevoMensaje, tiempo, null);
+    }
+
+    // Nuevo metodo que permite agregar una voz.
+    public void MostrarDialogo(
+        string nuevoMensaje,
+        float tiempo,
+        AudioClip voz)
+    {
         if (secuenciaInicialActiva)
             return;
 
-        // Evitar que se superpongan diálogos.
         if (rutinaDialogo != null)
             StopCoroutine(rutinaDialogo);
 
         rutinaDialogo = StartCoroutine(
-            RutinaMostrarDialogo(nuevoMensaje, tiempo)
+            RutinaMostrarDialogo(
+                nuevoMensaje,
+                tiempo,
+                voz
+            )
         );
     }
 
     private IEnumerator RutinaMostrarDialogo(
         string nuevoMensaje,
-        float tiempo)
+        float tiempo,
+        AudioClip voz)
     {
         textoDialogo.text = nuevoMensaje;
         panelDialogo.SetActive(true);
 
-        yield return new WaitForSeconds(tiempo);
+        ReproducirVoz(voz);
+
+        yield return new WaitForSeconds(
+            ObtenerDuracion(tiempo, voz)
+        );
 
         panelDialogo.SetActive(false);
         rutinaDialogo = null;
+    }
+
+    private void ReproducirVoz(AudioClip voz)
+    {
+        if (audioVoz == null)
+            return;
+
+        audioVoz.Stop();
+
+        if (voz != null)
+        {
+            audioVoz.clip = voz;
+            audioVoz.Play();
+        }
+    }
+
+    public float ObtenerDuracion(
+        float tiempo,
+        AudioClip voz)
+    {
+        if (voz != null)
+            return Mathf.Max(tiempo, voz.length);
+
+        return tiempo;
     }
 }
