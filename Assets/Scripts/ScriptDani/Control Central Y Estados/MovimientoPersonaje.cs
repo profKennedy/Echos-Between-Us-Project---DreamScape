@@ -139,9 +139,18 @@ public class MovimientoPersonaje : MonoBehaviour
         // El MODO decide la dirección (3D relativa a cámara, 2D lateral, etc.).
         // MovimientoPersonaje no necesita saber cuál es: eso es el patrón Strategy.
         Vector3 direccion = Vector3.zero;
-        if (_inputMovimiento.sqrMagnitude > 0.01f && modoActual != null)
+
+        bool avanceAutomatico =
+            modoActual is ModoPersecucionBoss;
+
+        if (modoActual != null &&
+            (avanceAutomatico ||
+            _inputMovimiento.sqrMagnitude > 0.01f))
         {
-            direccion = modoActual.CalcularDireccion(_inputMovimiento);
+            direccion = modoActual.CalcularDireccion(
+                _inputMovimiento
+            );
+
             direccion.y = 0f;
         }
 

@@ -151,6 +151,8 @@ public class InteraccionPersonaje : MonoBehaviour
     public void IntentarInteractuar()
     {
 
+        if (_movimiento.modoActual is ModoPersecucionBoss)
+            return;
         // No permitir otra interacción mientras Dani recoge.
         if (_recogiendoObjeto || _cinematicaActiva)
             return;

@@ -1,11 +1,12 @@
-using System.Collections;
 using UnityEngine;
+using System.Collections;
 
 public class GestorMusica : MonoBehaviour
 {
-    [Header("Audio Sources")]
+    [Header("Fuentes de musica")]
     [SerializeField] private AudioSource musicaExploracion;
     [SerializeField] private AudioSource musicaSuspenso;
+    [SerializeField] private AudioSource musicaPersecucion;
 
     [Header("Volumenes")]
     [Range(0f, 1f)]
@@ -14,118 +15,251 @@ public class GestorMusica : MonoBehaviour
     [Range(0f, 1f)]
     [SerializeField] private float volumenSuspenso = 0.55f;
 
+    [Range(0f, 1f)]
+    [SerializeField] private float volumenPersecucion = 0.65f;
+
     [Header("Transiciones")]
     [SerializeField] private float duracionTransicion = 2f;
+    [SerializeField] private float duracionTransicionPersecucion = 0.5f;
+    [SerializeField] private float esperaExploracion = 5f;
 
     private Coroutine rutinaTransicion;
+    private Coroutine rutinaEspera;
 
     private void Start()
     {
-        musicaExploracion.volume = volumenExploracion;
-        musicaSuspenso.volume = 0f;
+        if (musicaExploracion != null)
+        {
+            musicaExploracion.volume = volumenExploracion;
 
-        if (!musicaExploracion.isPlaying)
-            musicaExploracion.Play();
+            if (!musicaExploracion.isPlaying)
+                musicaExploracion.Play();
+        }
 
-        musicaSuspenso.Stop();
+        InicializarFuente(musicaSuspenso);
+        InicializarFuente(musicaPersecucion);
     }
 
-    public void ReproducirSuspenso()
+    private void InicializarFuente(AudioSource fuente)
     {
-        CambiarMusica(0f, volumenSuspenso);
+        if (fuente == null)
+            return;
+
+        fuente.volume = 0f;
+        fuente.Stop();
     }
 
     public void ReproducirExploracion()
     {
-        CambiarMusica(volumenExploracion, 0f);
+        CambiarMusica(
+            volumenExploracion,
+            0f,
+            0f,
+            duracionTransicion
+        );
+    }
+
+    public void ReproducirSuspenso()
+    {
+        CambiarMusica(
+            0f,
+            volumenSuspenso,
+            0f,
+            duracionTransicion
+        );
+    }
+
+    public void ReproducirPersecucion()
+    {
+        CambiarMusica(
+            0f,
+            0f,
+            volumenPersecucion,
+            duracionTransicionPersecucion
+        );
     }
 
     public void SilenciarMusica()
     {
-        CambiarMusica(0f, 0f);
+        CambiarMusica(
+            0f,
+            0f,
+            0f,
+            duracionTransicion
+        );
     }
 
-    public void ReanudarExploracionConEspera() {
-        StartCoroutine(EsperarParaReanudar());
+    public void ReanudarExploracionConEspera()
+    {
+        CancelarEspera();
+
+        rutinaEspera = StartCoroutine(
+            EsperarParaReanudar()
+        );
     }
 
     private IEnumerator EsperarParaReanudar()
     {
-        yield return new WaitForSeconds(5f);
+        yield return new WaitForSeconds(esperaExploracion);
+
+        rutinaEspera = null;
+
         ReproducirExploracion();
-    }    
+    }
+
+    private void CancelarEspera()
+    {
+        if (rutinaEspera != null)
+        {
+            StopCoroutine(rutinaEspera);
+            rutinaEspera = null;
+        }
+    }
 
     private void CambiarMusica(
         float objetivoExploracion,
-        float objetivoSuspenso)
+        float objetivoSuspenso,
+        float objetivoPersecucion,
+        float duracion)
     {
+        CancelarEspera();
+
         if (rutinaTransicion != null)
             StopCoroutine(rutinaTransicion);
 
         rutinaTransicion = StartCoroutine(
-            Transicion(
+            TransicionMusical(
                 objetivoExploracion,
-                objetivoSuspenso
+                objetivoSuspenso,
+                objetivoPersecucion,
+                duracion
             )
         );
     }
 
-    private IEnumerator Transicion(
+    private IEnumerator TransicionMusical(
         float objetivoExploracion,
-        float objetivoSuspenso)
+        float objetivoSuspenso,
+        float objetivoPersecucion,
+        float duracion)
     {
-        if (objetivoExploracion > 0f &&
-            !musicaExploracion.isPlaying)
-        {
-            musicaExploracion.Play();
-        }
-
-        if (objetivoSuspenso > 0f &&
-            !musicaSuspenso.isPlaying)
-        {
-            musicaSuspenso.Play();
-        }
-
         float inicioExploracion =
-            musicaExploracion.volume;
+            ObtenerVolumen(musicaExploracion);
 
         float inicioSuspenso =
-            musicaSuspenso.volume;
+            ObtenerVolumen(musicaSuspenso);
+
+        float inicioPersecucion =
+            ObtenerVolumen(musicaPersecucion);
+
+        PrepararFuente(
+            musicaExploracion,
+            objetivoExploracion
+        );
+
+        PrepararFuente(
+            musicaSuspenso,
+            objetivoSuspenso
+        );
+
+        PrepararFuente(
+            musicaPersecucion,
+            objetivoPersecucion
+        );
 
         float tiempo = 0f;
 
-        while (tiempo < duracionTransicion)
+        while (tiempo < duracion)
         {
             tiempo += Time.deltaTime;
 
-            float progreso = Mathf.Clamp01(
-                tiempo / duracionTransicion
+            float t = Mathf.Clamp01(tiempo / duracion);
+
+            AsignarVolumen(
+                musicaExploracion,
+                Mathf.Lerp(
+                    inicioExploracion,
+                    objetivoExploracion,
+                    t
+                )
             );
 
-            musicaExploracion.volume = Mathf.Lerp(
-                inicioExploracion,
-                objetivoExploracion,
-                progreso
+            AsignarVolumen(
+                musicaSuspenso,
+                Mathf.Lerp(
+                    inicioSuspenso,
+                    objetivoSuspenso,
+                    t
+                )
             );
 
-            musicaSuspenso.volume = Mathf.Lerp(
-                inicioSuspenso,
-                objetivoSuspenso,
-                progreso
+            AsignarVolumen(
+                musicaPersecucion,
+                Mathf.Lerp(
+                    inicioPersecucion,
+                    objetivoPersecucion,
+                    t
+                )
             );
 
             yield return null;
         }
 
-        musicaExploracion.volume = objetivoExploracion;
-        musicaSuspenso.volume = objetivoSuspenso;
+        FinalizarFuente(
+            musicaExploracion,
+            objetivoExploracion
+        );
 
-        if (objetivoExploracion == 0f)
-            musicaExploracion.Stop();
+        FinalizarFuente(
+            musicaSuspenso,
+            objetivoSuspenso
+        );
 
-        if (objetivoSuspenso == 0f)
-            musicaSuspenso.Stop();
+        FinalizarFuente(
+            musicaPersecucion,
+            objetivoPersecucion
+        );
 
         rutinaTransicion = null;
+    }
+
+    private float ObtenerVolumen(AudioSource fuente)
+    {
+        return fuente != null ? fuente.volume : 0f;
+    }
+
+    private void AsignarVolumen(
+        AudioSource fuente,
+        float volumen)
+    {
+        if (fuente != null)
+            fuente.volume = volumen;
+    }
+
+    private void PrepararFuente(
+        AudioSource fuente,
+        float objetivo)
+    {
+        if (fuente == null)
+            return;
+
+        if (objetivo > 0f && !fuente.isPlaying)
+        {
+            fuente.volume = 0f;
+            fuente.Play();
+        }
+    }
+
+    private void FinalizarFuente(
+        AudioSource fuente,
+        float objetivo)
+    {
+        if (fuente == null)
+            return;
+
+        fuente.volume = objetivo;
+
+        if (objetivo <= 0f)
+            fuente.Stop();
     }
 }

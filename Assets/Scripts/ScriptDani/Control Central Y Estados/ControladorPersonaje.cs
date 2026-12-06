@@ -72,6 +72,9 @@ public class ControladorPersonaje : MonoBehaviour
 
     private void OnSigiloInput(bool activar)
     {
+        /*if (movimiento.modoActual is ModoPersecucionBoss)
+            return;
+
         if (estado == EstadoPersonaje.ASUSTADA || estado == EstadoPersonaje.EN_FLASHBACK) return;
 
         if (activar)
@@ -83,7 +86,9 @@ public class ControladorPersonaje : MonoBehaviour
         {
             CambiarEstado(EstadoPersonaje.LIBRE);
             movimiento.ActivarSigilo(false);
-        }
+        }*/
+        // Mecanica de sigilo deshabilitada.
+        return;
     }
 
     public void AlSerAsustada()
@@ -146,4 +151,19 @@ public class ControladorPersonaje : MonoBehaviour
     // Movimiento libre, pero relativo a una cámara fija (la del riel):
     // "adelante" en el control es siempre "hacia el fondo de la pantalla"
     public void UsarCamaraFija(Transform camara) => movimiento.modoActual = new ModoFreeLook(camara);
+
+    public void UsarModoPersecucionBoss(
+    Transform direccionPasillo,
+    bool invertirLateral = false)
+    {
+        movimiento.ActivarSigilo(false);
+
+        CambiarEstado(EstadoPersonaje.LIBRE);
+
+        movimiento.modoActual = new ModoPersecucionBoss(
+            direccionPasillo,
+            0.8f,
+            invertirLateral
+        );
+    }
 }
