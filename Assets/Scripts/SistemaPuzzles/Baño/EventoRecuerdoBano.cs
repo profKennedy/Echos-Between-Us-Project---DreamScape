@@ -11,6 +11,7 @@ public class EventoRecuerdoBano : MonoBehaviour
 
     [Header("Jugador")]
     [SerializeField] private MovimientoPersonaje movimientoDani;
+    [SerializeField] private GestorEntradas gestorEntradas;
 
     [Header("Inventario")]
     [SerializeField] private InterfazMochila interfazMochila;
@@ -117,6 +118,11 @@ public class EventoRecuerdoBano : MonoBehaviour
         // -------------------------------------------------
 
         // Bloquear la mochila durante el recuerdo.
+
+        // Desactivar las entradas del jugador.
+        if (gestorEntradas != null)
+            gestorEntradas.enabled = false;
+
         if (interfazMochila != null)
             interfazMochila.Bloquear(true);
 
@@ -317,6 +323,10 @@ public class EventoRecuerdoBano : MonoBehaviour
         // Habilitar nuevamente la mochila.
         if (interfazMochila != null)
             interfazMochila.Bloquear(false);
+
+        // Habilitar nuevamente las entradas.
+        if (gestorEntradas != null)
+            gestorEntradas.enabled = true;
 
         Debug.Log("Recuerdo del baño completado.");
     }
