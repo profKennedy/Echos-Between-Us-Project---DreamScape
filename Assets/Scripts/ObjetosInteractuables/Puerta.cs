@@ -88,24 +88,42 @@ public class Puerta : MonoBehaviour, IInteractable
 
     public void Interactuar(ControladorPersonaje jugador)
     {
-        if (_abierta) return;
+        if (_abierta || jugador == null)
+            return;
 
         if (bloqueadaPorMecanismo)
         {
-            Debug.Log("La puerta no cede: algo más la mantiene cerrada.");
+            Debug.Log(
+                "La puerta no cede: algo más la mantiene cerrada."
+            );
+
             return;
         }
 
         if (llaveRequerida != null)
         {
-            if (jugador.mochila == null || !jugador.mochila.TryUsar(llaveRequerida))
+            if (jugador.mochila == null ||
+                !jugador.mochila.TryUsar(llaveRequerida))
             {
-                Debug.Log($"La puerta está cerrada. Necesitás: {llaveRequerida.nombre}");
+                MostrarAvisoFaltaLlave();
+
                 return;
             }
         }
 
         Abrir(jugador.transform);
+    }
+
+    private void MostrarAvisoFaltaLlave()
+    {
+        if (cartelUI == null)
+            return;
+
+        CartelInteraccion cartel =
+            cartelUI.GetComponent<CartelInteraccion>();
+
+        if (cartel != null)
+            cartel.MostrarFaltaLlave();
     }
 
     // La llama el mecanismo que la controla (PuzzleReflectores)
