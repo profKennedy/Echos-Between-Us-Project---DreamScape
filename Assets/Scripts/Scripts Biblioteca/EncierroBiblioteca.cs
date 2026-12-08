@@ -10,6 +10,23 @@ using UnityEngine.Events;
 [DefaultExecutionOrder(100)] // corre DESPUÉS del ReceptorMiradaFantasma (ver Update)
 public class EncierroBiblioteca : MonoBehaviour
 {
+    [Header("Recuerdos de los libros")]
+    [SerializeField] private DialogoInicial sistemaDialogo;
+
+    [SerializeField, TextArea]
+    private string[] frasesLibros =
+    {
+    "Antes me encantaba venir a la escuela.",
+    "Me gustaba dibujar con mis compañeros.",
+    "No entiendo por qué dejaron de querer jugar conmigo."
+};
+
+    [SerializeField] private AudioClip[] vocesLibros;
+
+    [SerializeField] private float duracionDialogoLibro = 3f;
+
+    private bool liberacionIniciada;
+
     [Header("Dani (si los dejás vacíos se buscan solos)")]
     [SerializeField] private NivelDeAutoestima autoestima;
     [SerializeField] private EfectoEncogimiento efectoEncogimiento;
@@ -140,10 +157,59 @@ public class EncierroBiblioteca : MonoBehaviour
     public void RegistrarLibro()
     {
         _librosRecogidos++;
-        Debug.Log($"Biblioteca: libro {_librosRecogidos}/{librosNecesarios}");
 
-        if (_librosRecogidos >= librosNecesarios && _encerrada)
-            StartCoroutine(SecuenciaLiberacion());
+        Debug.Log(
+            $"Biblioteca: libro {_librosRecogidos}/{librosNecesarios}"
+        );
+
+        int indice = _librosRecogidos - 1;
+
+        AudioClip voz = null;
+
+        if (vocesLibros != null &&
+            indice < vocesLibros.Length)
+        {
+            voz = vocesLibros[indice];
+        }
+
+        float tiempoDialogo = 0f;
+
+        if (sistemaDialogo != null &&
+            frasesLibros != null &&
+            indice < frasesLibros.Length)
+        {
+            sistemaDialogo.MostrarDialogo(
+                frasesLibros[indice],
+                duracionDialogoLibro,
+                voz
+            );
+
+            tiempoDialogo = sistemaDialogo.ObtenerDuracion(
+                duracionDialogoLibro,
+                voz
+            );
+        }
+
+        if (_librosRecogidos >= librosNecesarios &&
+            _encerrada &&
+            !liberacionIniciada)
+        {
+            liberacionIniciada = true;
+
+            StartCoroutine(
+                EsperarDialogoFinal(tiempoDialogo)
+            );
+        }
+    }
+
+    private IEnumerator EsperarDialogoFinal(float tiempo)
+    {
+        if (tiempo > 0f)
+            yield return new WaitForSeconds(tiempo);
+
+        yield return StartCoroutine(
+            SecuenciaLiberacion()
+        );
     }
 
     private IEnumerator SecuenciaLiberacion()

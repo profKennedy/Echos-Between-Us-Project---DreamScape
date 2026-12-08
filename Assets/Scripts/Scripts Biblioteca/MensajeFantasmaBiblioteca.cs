@@ -21,13 +21,17 @@ public class MensajesFantasmaBiblioteca : MonoBehaviour
     [Serializable]
     public class Secuencia
     {
-        [Tooltip("Cámara virtual fija que enfoca al fantasma. Tiene que estar activa y con Priority baja (5), como la del recuerdo del gimnasio.")]
         public CinemachineVirtualCamera camara;
 
         [TextArea(2, 4)]
         public string[] frases;
 
-        [Tooltip("Se dispara cuando termina la secuencia y Dani ya recuperó el control.")]
+        [Header("Voces de cada frase")]
+        public AudioClip[] voces;
+
+        [Header("Frases que pertenecen a Dani")]
+        public bool[] hablaDani;
+
         public UnityEvent alTerminar;
     }
 
@@ -66,6 +70,17 @@ public class MensajesFantasmaBiblioteca : MonoBehaviour
     [Header("Interfaz (podés usar el mismo panel del recuerdo del gimnasio)")]
     [SerializeField] private GameObject panelMensaje;
     [SerializeField] private TMP_Text textoMensaje;
+    [Header("Voces")]
+    [SerializeField] private AudioSource audioVoces;
+
+    [Header("Colores de dialogo")]
+    [SerializeField]
+    private Color colorEsfera =
+        new Color32(255, 190, 225, 255);
+
+    [SerializeField]
+    private Color colorDani =
+        Color.white;
 
     [Header("Dani (los vacíos se buscan solos)")]
     [SerializeField] private ControladorPersonaje jugador;
@@ -128,6 +143,9 @@ public class MensajesFantasmaBiblioteca : MonoBehaviour
 
     private void OnDisable()
     {
+        if (audioVoces != null)
+            audioVoces.Stop();
+
         // Si algo apaga este objeto en medio de un mensaje, Dani no puede quedar congelada
         if (!_ocupado) return;
 
@@ -213,11 +231,35 @@ public class MensajesFantasmaBiblioteca : MonoBehaviour
 
         if (secuencia.frases != null)
         {
-            foreach (string frase in secuencia.frases)
+            for (int i = 0; i < secuencia.frases.Length; i++)
             {
-                if (string.IsNullOrEmpty(frase)) continue;
+                string frase = secuencia.frases[i];
 
-                yield return DecirFrase(frase);
+                if (string.IsNullOrEmpty(frase))
+                    continue;
+
+                AudioClip voz = null;
+
+                if (secuencia.voces != null &&
+                    i < secuencia.voces.Length)
+                {
+                    voz = secuencia.voces[i];
+                }
+
+                bool esDani =
+                    secuencia.hablaDani != null &&
+                    i < secuencia.hablaDani.Length &&
+                    secuencia.hablaDani[i];
+
+                if (textoMensaje != null)
+                {
+                    textoMensaje.color = esDani
+                        ? colorDani
+                        : colorEsfera;
+                }
+
+                yield return DecirFrase(frase, voz);
+
                 yield return Esperar(pausaEntreFrases);
             }
         }
@@ -241,38 +283,80 @@ public class MensajesFantasmaBiblioteca : MonoBehaviour
         secuencia.alTerminar?.Invoke();
     }
 
-    private IEnumerator DecirFrase(string frase)
+    private IEnumerator DecirFrase(
+    string frase,
+    AudioClip voz)
     {
+        float tiempoLectura = Mathf.Max(
+            lecturaMinima,
+            frase.Length * segundosPorLetra
+        );
+
+        // Dialogo con voz.
+        if (voz != null && audioVoces != null)
+        {
+            if (textoMensaje != null)
+            {
+                textoMensaje.text = frase;
+                textoMensaje.maxVisibleCharacters = int.MaxValue;
+            }
+
+            audioVoces.Stop();
+            audioVoces.clip = voz;
+            audioVoces.Play();
+
+            yield return Esperar(
+                Mathf.Max(tiempoLectura, voz.length)
+            );
+
+            audioVoces.Stop();
+
+            yield break;
+        }
+
+        // Dialogo sin voz.
         if (textoMensaje == null)
         {
-            // Sin texto asignado, al menos queda en la consola
-            Debug.Log($"[Fantasma] {frase}");
-            yield return Esperar(lecturaMinima);
+            Debug.Log(frase);
+
+            yield return Esperar(tiempoLectura);
+
             yield break;
         }
 
         textoMensaje.text = frase;
-        textoMensaje.maxVisibleCharacters = letrasPorSegundo > 0f ? 0 : int.MaxValue;
+
+        textoMensaje.maxVisibleCharacters =
+            letrasPorSegundo > 0f ? 0 : int.MaxValue;
 
         if (letrasPorSegundo > 0f)
         {
             textoMensaje.ForceMeshUpdate();
-            int total = textoMensaje.textInfo.characterCount;
+
+            int total =
+                textoMensaje.textInfo.characterCount;
+
             float visibles = 0f;
 
             while (visibles < total)
             {
                 visibles += letrasPorSegundo * Time.deltaTime;
-                textoMensaje.maxVisibleCharacters = Mathf.Min(total, Mathf.FloorToInt(visibles));
+
+                textoMensaje.maxVisibleCharacters =
+                    Mathf.Min(
+                        total,
+                        Mathf.FloorToInt(visibles)
+                    );
+
                 MirarAJugador();
+
                 yield return null;
             }
 
             textoMensaje.maxVisibleCharacters = int.MaxValue;
         }
 
-        // Tiempo para leer, proporcional al largo de la frase
-        yield return Esperar(Mathf.Max(lecturaMinima, frase.Length * segundosPorLetra));
+        yield return Esperar(tiempoLectura);
     }
 
     private IEnumerator Esperar(float segundos)
