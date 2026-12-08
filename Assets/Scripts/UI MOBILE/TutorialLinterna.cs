@@ -43,6 +43,17 @@ public class TutorialLinterna : MonoBehaviour
 
     public void MostrarTutorial()
     {
+#if UNITY_ANDROID && !UNITY_EDITOR
+
+    // En Android no mostramos el tutorial.
+    tutorialMostrado = true;
+    esperandoEncendido = false;
+
+    if (panelTutorial != null)
+        panelTutorial.SetActive(false);
+
+#else
+
         if (tutorialMostrado)
             return;
 
@@ -50,6 +61,8 @@ public class TutorialLinterna : MonoBehaviour
         esperandoEncendido = true;
 
         rutinaTutorial = StartCoroutine(EsperarYMostrar());
+
+#endif
     }
 
     private IEnumerator EsperarYMostrar()
