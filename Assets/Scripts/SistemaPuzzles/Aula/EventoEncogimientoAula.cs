@@ -5,6 +5,20 @@ using Cinemachine;
 
 public class EventoEncogimientoAula : MonoBehaviour
 {
+    [Header("Dialogos de Dani")]
+    [SerializeField] private DialogoInicial sistemaDialogo;
+
+    [SerializeField, TextArea]
+    private string fraseEncogimiento = "¿Qué está pasando...?";
+
+    [SerializeField] private AudioClip vozEncogimiento;
+    [SerializeField] private float duracionDialogoEncogimiento = 3f;
+
+    [SerializeField, TextArea]
+    private string fraseSuperacion = "Sí que puedo...";
+
+    [SerializeField] private AudioClip vozSuperacion;
+    [SerializeField] private float duracionDialogoSuperacion = 3f;
     [Header("Presentacion de la llave")]
     [SerializeField] private CinemachineVirtualCamera camaraFragmentoAula;
     [SerializeField] private float duracionPlanoFragmento = 2f;
@@ -117,6 +131,16 @@ public class EventoEncogimientoAula : MonoBehaviour
         // Encoger a Dani.
         efectoEncogimiento.EncogerPorPuzzle();
 
+        // Reaccion de Dani al encogerse.
+        if (sistemaDialogo != null)
+        {
+            sistemaDialogo.MostrarDialogo(
+                fraseEncogimiento,
+                duracionDialogoEncogimiento,
+                vozEncogimiento
+            );
+        }
+
         float tiempo = 0f;
 
         while (
@@ -127,6 +151,23 @@ public class EventoEncogimientoAula : MonoBehaviour
         {
             tiempo += Time.deltaTime;
             yield return null;
+        }
+
+        // Esperar el tiempo restante del dialogo.
+        if (sistemaDialogo != null)
+        {
+            float duracionVoz = sistemaDialogo.ObtenerDuracion(
+                duracionDialogoEncogimiento,
+                vozEncogimiento
+            );
+
+            float tiempoRestante = Mathf.Max(
+                0f,
+                duracionVoz - tiempo
+            );
+
+            if (tiempoRestante > 0f)
+                yield return new WaitForSeconds(tiempoRestante);
         }
 
         // Mostrar la llave de biblioteca.
@@ -274,6 +315,23 @@ public class EventoEncogimientoAula : MonoBehaviour
                 prioridadOriginalNegatividad;
 
             camaraNegatividad.gameObject.SetActive(false);
+        }
+
+        // Dani reconoce que pudo superar el desafio.
+        if (sistemaDialogo != null)
+        {
+            sistemaDialogo.MostrarDialogo(
+                fraseSuperacion,
+                duracionDialogoSuperacion,
+                vozSuperacion
+            );
+
+            yield return new WaitForSeconds(
+                sistemaDialogo.ObtenerDuracion(
+                    duracionDialogoSuperacion,
+                    vozSuperacion
+                )
+            );
         }
 
         // 9. Devolver controles.
